@@ -121,6 +121,13 @@ const verifyOtpLimiter = rateLimit({
   message: { error: "Too many attempts. Please try again later." },
 });
 
+/* ---------- Manual Blog (NEW feature — see blog-manual.js; lets an admin write
+   a blog post by hand with rich text + cover/inline image upload from the
+   Admin Dashboard -> "Write Blog" tab. Mounted BEFORE the AI blog router so it
+   can merge its posts into /api/blog/list; every other AI blog route falls
+   straight through to blog.js unchanged) ---------- */
+app.use("/api/blog", require("./blog-manual"));
+
 /* ---------- AI Daily Blog (new feature — see blog.js) ---------- */
 app.use("/api/blog", require("./blog"));
 

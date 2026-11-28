@@ -1687,15 +1687,26 @@ function excerpt(text, n=220){
   return text.length > n ? text.slice(0, n).trim() + "…" : text;
 }
 
+/* NEW (manual blog): posts written by hand from the admin dashboard carry
+   source:"manual" + format:"html". Their title/excerpt arrive already
+   HTML-escaped and their content already sanitized by the backend. AI posts
+   (everything below that doesn't have these flags) behave exactly as before. */
+function blogMediaStyle(post){
+  return post.imageUrl
+    ? `background-image:url('${post.imageUrl}')`
+    : `background:linear-gradient(135deg,var(--navy),var(--teal))`;
+}
+
 function blogFeaturedHTML(post){
   const link = post.slug ? blogDetailPath(post) : null;
+  const isManual = post.source === "manual";
   return `
   <div class="blog-featured">
-    <div class="bf-media" style="background-image:url('${post.imageUrl}')"></div>
+    <div class="bf-media" style="${blogMediaStyle(post)}"></div>
     <div class="bf-body">
-      <span class="bf-date">${blogDateLabel(post.date)} · Today's story</span>
+      <span class="bf-date">${blogDateLabel(post.date)} · ${isManual ? "Featured story" : "Today's story"}</span>
       <h3>${post.title}</h3>
-      <div class="bf-content">${post.content}</div>
+      <div class="bf-content${isManual ? " bf-content--manual" : ""}">${isManual ? (post.excerpt || "") : post.content}</div>
       ${link ? `<a class="bf-read-link" href="${link}" data-blog-slug="${post.slug}">Read full post &rarr;</a>` : ""}
     </div>
   </div>`;
@@ -1705,11 +1716,11 @@ function blogCardHTML(post){
   const link = post.slug ? blogDetailPath(post) : null;
   return `
   <div class="blog-card">
-    <div class="bc-media" style="background-image:url('${post.imageUrl}')"></div>
+    <div class="bc-media" style="${blogMediaStyle(post)}"></div>
     <div class="bc-body">
       <span class="bc-date">${blogDateLabel(post.date)}</span>
       <h4>${post.title}</h4>
-      <p>${excerpt(post.content, 110)}</p>
+      <p>${post.source === "manual" ? (post.excerpt || "") : excerpt(post.content, 110)}</p>
       ${link ? `<a class="bc-read-link" href="${link}" data-blog-slug="${post.slug}">Read full post &rarr;</a>` : ""}
     </div>
   </div>`;
@@ -1724,6 +1735,7 @@ async function loadBlog(){
   try{
     const latestData = await apiGet("/api/blog/latest");
     if(latestData.post && latestData.post.slug) blogDetailStore[latestData.post.slug] = latestData.post; // cache for "Read full post"
+    latestWrap.dataset.aiLatest = (latestData.post && latestData.post.slug) ? latestData.post.slug : "";
     latestWrap.innerHTML = blogFeaturedHTML(latestData.post);
   }catch(err){
     latestWrap.innerHTML = `<p class="field-error">Could not load today's post right now.</p>`;
@@ -1732,7 +1744,21 @@ async function loadBlog(){
   try{
     const listData = await apiGet("/api/blog/list");
     (listData.posts || []).forEach(p => { if(p.slug) blogDetailStore[p.slug] = p; }); // cache for "Read full post"
-    const rest = listData.posts.filter(p => !latestWrap.innerHTML.includes(p.title) || true).slice(1);
+    // NEW (manual blog): /api/blog/list now also contains hand-written posts. If the
+    // newest hand-written post is newer than today's AI story (or the AI story failed
+    // to generate), feature it at the top instead — the AI story then simply appears
+    // in the list below. With no manual posts this is identical to the old behaviour
+    // (the newest post is the featured one, the rest are the cards).
+    const aiLatest = latestWrap.dataset.aiLatest ? blogDetailStore[latestWrap.dataset.aiLatest] : null;
+    const newestManual = (listData.posts || []).find(p => p.source === "manual");
+    let featuredSlug = aiLatest ? aiLatest.slug : null;
+    if(newestManual && (!aiLatest || String(aiLatest.id).startsWith("pending-") || String(newestManual.createdAt) > String(aiLatest.createdAt || ""))){
+      latestWrap.innerHTML = blogFeaturedHTML(newestManual);
+      featuredSlug = newestManual.slug;
+    }
+    const rest = featuredSlug
+      ? listData.posts.filter(p => p.slug !== featuredSlug)
+      : listData.posts.slice(1);
     listWrap.innerHTML = rest.map(blogCardHTML).join("") || `<p>More stories coming soon.</p>`;
   }catch(err){
     listWrap.innerHTML = `<p class="field-error">Could not load recent posts.</p>`;
@@ -1815,7 +1841,7 @@ function blogDetailHTML(post){
     <span class="blog-detail-date">${blogDateLabel(post.date)} &middot; Travel Stories</span>
     <h2>${post.title}</h2>
     <div class="pkg-detail-card">
-      <div class="blog-detail-article">${post.content || ""}</div>
+      <div class="blog-detail-article${post.format === "html" ? " blog-rich" : ""}">${post.content || ""}</div>
       ${post.researchSourceUrl ? `<p style="margin-top:18px;font-size:0.78rem;color:var(--ink-soft);">Source: <a href="${post.researchSourceUrl}" target="_blank" rel="noopener">${post.researchSourceUrl}</a></p>` : ""}
     </div>
     <div class="pkg-detail-card aw-blog-cta" id="blogDetailCta">

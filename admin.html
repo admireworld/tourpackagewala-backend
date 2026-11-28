@@ -105,6 +105,22 @@ tr:hover td{background:var(--sand-soft);}
   .main{padding:18px;}
   table{display:block;overflow-x:auto;white-space:nowrap;}
 }
+
+/* ---------- Manual blog editor ---------- */
+.bm-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px;border:1px solid var(--line);border-bottom:0;
+  border-radius:var(--radius-m) var(--radius-m) 0 0;background:var(--sand-soft);position:sticky;top:0;z-index:5;}
+.bm-btn{background:var(--cloud);border:1px solid var(--line);border-radius:var(--radius-s);padding:5px 10px;font-size:13px;color:var(--navy);min-width:34px;}
+.bm-btn:hover{background:var(--sand);border-color:var(--teal);}
+.bm-sep{width:1px;height:22px;background:var(--line);margin:0 4px;}
+.bm-editor{min-height:340px;max-height:72vh;overflow:auto;border:1px solid var(--line);border-radius:0 0 var(--radius-m) var(--radius-m);
+  padding:16px 18px;background:#fff;line-height:1.75;outline:none;font-size:15px;}
+.bm-editor:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(61,95,168,0.12);}
+.bm-editor:empty:before{content:attr(data-placeholder);color:var(--ink-soft);}
+.bm-editor h2{font-size:22px;margin:1.2em 0 .4em;} .bm-editor h3{font-size:18px;margin:1.1em 0 .4em;}
+.bm-editor p{margin:0 0 .9em;} .bm-editor ul,.bm-editor ol{margin:0 0 1em;padding-left:1.5em;}
+.bm-editor blockquote{margin:1em 0;padding:8px 16px;border-left:4px solid var(--teal);background:var(--sand-soft);color:var(--ink-soft);}
+.bm-editor img{max-width:100%;height:auto;border-radius:8px;display:block;margin:12px 0;}
+.bm-editor a{color:var(--teal);text-decoration:underline;}
 </style>
 </head>
 <body>
@@ -135,6 +151,7 @@ tr:hover td{background:var(--sand-soft);}
       <div class="brand-sub">Admin Dashboard</div>
       <div class="nav-item active" data-section="overview">Overview</div>
       <div class="nav-item" data-section="blog">AI Daily Blog</div>
+      <div class="nav-item" data-section="blogManual">Write Blog (Manual)</div>
       <div class="nav-item" data-section="pkgIndia">India Packages</div>
       <div class="nav-item" data-section="pkgIntl">International Packages</div>
       <div class="nav-item" data-section="fixed">Fixed Departures</div>
@@ -174,6 +191,62 @@ tr:hover td{background:var(--sand-soft);}
           <div class="ok-msg" id="blogMsg"></div>
         </div>
         <div class="card"><h3>Recent posts</h3><div id="blogList" class="empty">Loading…</div></div>
+      </div>
+
+      <!-- BLOG — MANUAL (write by hand, with image upload) -->
+      <div class="section" id="sec-blogManual">
+        <div class="main-head"><h2>Write Blog (Manual)</h2><button class="btn small ghost" onclick="loadBlogManual()">Refresh</button></div>
+        <div class="card" id="bmFormCard">
+          <h3 id="bmFormTitle">Write a new blog post</h3>
+          <p class="muted" style="margin-top:-6px;">Posts you publish here appear on the website's Blog tab together with the AI posts (the newest one is shown at the top). Choose <b>Draft</b> to save without showing it on the site yet.</p>
+          <div class="form-grid">
+            <div class="field span2"><label>Title *</label><input id="bmTitle" maxlength="150" placeholder="e.g. 7 Things to Know Before Your First Kashmir Trip"></div>
+            <div class="field span2"><label>Short summary (optional — shown on the blog card &amp; in Google results; auto-made from the article if left empty)</label><textarea id="bmSummary" maxlength="300" rows="2" placeholder="One or two lines about this post"></textarea></div>
+            <div class="field"><label>Cover image (JPG / PNG / WEBP / GIF, max 3 MB)</label><input id="bmCover" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></div>
+            <div class="field"><label>Date (optional — today if empty)</label><input id="bmDate" type="date"></div>
+            <div class="field"><label>Status</label>
+              <select id="bmStatus"><option value="published">Published — show on website</option><option value="draft">Draft — hidden</option></select>
+            </div>
+            <div class="field" id="bmCoverPreviewWrap" style="display:none;">
+              <label>Cover preview</label>
+              <img id="bmCoverPreview" alt="" style="max-width:220px;max-height:160px;border-radius:10px;border:1px solid var(--line);display:block;">
+              <label id="bmRemoveCoverLabel" style="display:none;margin-top:8px;font-weight:500;"><input type="checkbox" id="bmRemoveCover" style="width:auto;margin-right:6px;">Remove the current cover image</label>
+            </div>
+          </div>
+          <div class="field" style="margin-top:16px;margin-bottom:0;">
+            <label>Article *</label>
+            <div class="bm-toolbar" id="bmToolbar">
+              <button type="button" class="bm-btn" data-bm-cmd="bold" title="Bold"><b>B</b></button>
+              <button type="button" class="bm-btn" data-bm-cmd="italic" title="Italic"><i>I</i></button>
+              <button type="button" class="bm-btn" data-bm-cmd="underline" title="Underline"><u>U</u></button>
+              <span class="bm-sep"></span>
+              <button type="button" class="bm-btn" data-bm-cmd="formatBlock" data-bm-val="h2" title="Big heading">H2</button>
+              <button type="button" class="bm-btn" data-bm-cmd="formatBlock" data-bm-val="h3" title="Sub heading">H3</button>
+              <button type="button" class="bm-btn" data-bm-cmd="formatBlock" data-bm-val="p" title="Normal paragraph">¶</button>
+              <span class="bm-sep"></span>
+              <button type="button" class="bm-btn" data-bm-cmd="insertUnorderedList" title="Bulleted list">• List</button>
+              <button type="button" class="bm-btn" data-bm-cmd="insertOrderedList" title="Numbered list">1. List</button>
+              <button type="button" class="bm-btn" data-bm-cmd="formatBlock" data-bm-val="blockquote" title="Quote">&ldquo; Quote</button>
+              <span class="bm-sep"></span>
+              <button type="button" class="bm-btn" data-bm-cmd="createLink" title="Add link to selected text">Link</button>
+              <button type="button" class="bm-btn" data-bm-cmd="unlink" title="Remove link">Unlink</button>
+              <button type="button" class="bm-btn" data-bm-cmd="insertImage" title="Upload an image into the article">Image</button>
+              <span class="bm-sep"></span>
+              <button type="button" class="bm-btn" data-bm-cmd="removeFormat" title="Clear formatting">Clear</button>
+              <button type="button" class="bm-btn" data-bm-cmd="undo" title="Undo">&#8630;</button>
+              <button type="button" class="bm-btn" data-bm-cmd="redo" title="Redo">&#8631;</button>
+            </div>
+            <div class="bm-editor" id="bmEditor" contenteditable="true" data-placeholder="Start writing your blog post here…"></div>
+            <input type="file" id="bmInlineFile" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;">
+            <p class="muted" style="margin-top:6px;">Tip: select some text and click a button to format it. Pasted text comes in as plain text — then use H2/H3/List to style it.</p>
+          </div>
+          <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn" id="bmSaveBtn" onclick="saveBlogManual()">Publish post</button>
+            <button class="btn ghost" id="bmCancelBtn" onclick="bmReset()" style="display:none;">Cancel edit</button>
+          </div>
+          <div class="ok-msg" id="bmMsg"></div>
+        </div>
+        <div class="card"><h3>Your manual posts</h3><div id="bmList" class="empty">Loading…</div></div>
       </div>
 
       <!-- INDIA PACKAGES -->
@@ -752,7 +825,7 @@ async function loadBlog(){
   el.innerHTML = '<div class="empty">Loading…</div>';
   try{
     const data = await apiGetPublic("/api/blog/list");
-    const posts = data.posts || [];
+    const posts = (data.posts || []).filter(p => p.source !== "manual"); // hand-written posts are managed in the "Write Blog (Manual)" tab
     if(!posts.length){ el.innerHTML = '<div class="empty">No posts yet.</div>'; return; }
     el.innerHTML = `<table><thead><tr><th>Date</th><th>Title</th><th>Topic</th><th></th></tr></thead><tbody>
       ${posts.map(p=>{
@@ -791,6 +864,292 @@ async function setBlogTopic(){
     showToast("Blog topic saved");
   }catch(err){ msg.style.color = "var(--coral-deep)"; msg.textContent = err.message; }
 }
+
+/* ---------- MANUAL BLOG (Write Blog tab) ----------
+   NEW, additive. Talks to /api/blog/admin/manual* (backend: blog-manual.js).
+   Create / edit use multipart (the article HTML is too big for the API's
+   small JSON body limit); the admin key goes in the x-admin-key header. */
+let bmPosts = [];
+let bmEditId = null;
+let bmSavedRange = null;
+const bmEditor = document.getElementById("bmEditor");
+try{ document.execCommand("defaultParagraphSeparator", false, "p"); }catch{}
+
+function bmRememberRange(){
+  const sel = window.getSelection();
+  if(sel && sel.rangeCount && bmEditor.contains(sel.anchorNode)) bmSavedRange = sel.getRangeAt(0).cloneRange();
+}
+function bmRestoreRange(){
+  // Only needed when the selection was lost (after a prompt() or the file picker). If the caret/selection
+  // is still inside the editor, leave it alone — a remembered range can be stale and would move the caret.
+  const cur = window.getSelection();
+  if(cur && cur.rangeCount && bmEditor.contains(cur.anchorNode) && document.activeElement === bmEditor) return;
+  bmEditor.focus();
+  if(!bmSavedRange) return;
+  // ignore a remembered position that no longer exists inside the editor (e.g. after "Edit" loaded another post)
+  if(!bmEditor.contains(bmSavedRange.commonAncestorContainer)){ bmSavedRange = null; return; }
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(bmSavedRange);
+}
+["keyup","mouseup","input","blur"].forEach(ev=> bmEditor.addEventListener(ev, bmRememberRange));
+
+// Paste as plain text (Word/web pastes carry messy styles); keep line breaks as paragraphs.
+bmEditor.addEventListener("paste", (e)=>{
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData).getData("text/plain") || "";
+  const html = text.split(/\r?\n{2,}/).map(par => "<p>" + esc(par).replace(/\r?\n/g, "<br>") + "</p>").join("");
+  document.execCommand("insertHTML", false, html);
+});
+
+// Caret position as a character count from the start of the article (null if the caret isn't a plain
+// position inside a line of text — e.g. an empty line or a multi-character selection).
+function bmCaretOffset(){
+  const sel = window.getSelection();
+  if(!sel || !sel.rangeCount || !sel.isCollapsed || !bmEditor.contains(sel.anchorNode)) return null;
+  if(sel.anchorNode.nodeType !== 3 || sel.anchorOffset === 0) return null;
+  const r = document.createRange();
+  r.selectNodeContents(bmEditor);
+  r.setEnd(sel.anchorNode, sel.anchorOffset);
+  return r.toString().length;
+}
+function bmSetCaretOffset(offset){
+  const walker = document.createTreeWalker(bmEditor, NodeFilter.SHOW_TEXT);
+  let node, left = offset;
+  while((node = walker.nextNode())){
+    if(left <= node.length){
+      const r = document.createRange();
+      r.setStart(node, left);
+      r.collapse(true);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      return;
+    }
+    left -= node.length;
+  }
+}
+
+const bmToolbar = document.getElementById("bmToolbar");
+bmToolbar.addEventListener("mousedown", (e)=>{ if(e.target.closest("[data-bm-cmd]")) e.preventDefault(); }); // keep the text selection
+bmToolbar.addEventListener("click", (e)=>{
+  const b = e.target.closest("[data-bm-cmd]");
+  if(!b) return;
+  const cmd = b.dataset.bmCmd;
+  const val = b.dataset.bmVal || null;
+  bmRestoreRange();
+  if(cmd === "createLink"){
+    bmRememberRange();
+    const url = prompt("Link address (starting with https://)", "https://");
+    if(!url || url === "https://") return;
+    bmRestoreRange();
+    document.execCommand("createLink", false, url.trim());
+  }else if(cmd === "insertImage"){
+    bmRememberRange();
+    document.getElementById("bmInlineFile").click();
+  }else{
+    // Some browsers throw the caret to the start of the line after a list/heading command, and they
+    // may even replace the text node. So remember the caret as "N characters into the article" and
+    // put it back at that same character position afterwards, so the person can keep typing in place.
+    const keepAt = bmCaretOffset();
+    document.execCommand(cmd, false, cmd === "formatBlock" ? "<" + val + ">" : val);
+    if(keepAt != null && keepAt !== bmCaretOffset()) bmSetCaretOffset(keepAt);
+  }
+  bmRememberRange();
+});
+
+document.getElementById("bmInlineFile").addEventListener("change", async (e)=>{
+  const f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if(!f) return;
+  if(f.size > 3*1024*1024){ showToast("Image is too large (max 3 MB)."); return; }
+  const alt = prompt("Short description of this image (optional — helps Google & screen readers):", "");
+  if(alt === null) return;
+  const fd = new FormData();
+  fd.append("image", f);
+  showToast("Uploading image…");
+  try{
+    const res = await fetch(`${API_BASE_URL}/api/blog/admin/manual/inline-image`, {
+      method: "POST", headers: { "x-admin-key": session.adminKey || "" }, body: fd,
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || "Image upload failed.");
+    bmRestoreRange();
+    document.execCommand("insertHTML", false, `<img src="${esc(data.url)}" alt="${esc(alt.trim())}"><p><br></p>`);
+    bmRememberRange();
+    showToast("Image added");
+  }catch(err){ showToast(err.message); }
+});
+
+document.getElementById("bmCover").addEventListener("change", (e)=>{
+  const f = e.target.files && e.target.files[0];
+  const wrap = document.getElementById("bmCoverPreviewWrap");
+  const img = document.getElementById("bmCoverPreview");
+  if(!f){ wrap.style.display = "none"; return; }
+  img.src = URL.createObjectURL(f);
+  wrap.style.display = "block";
+  document.getElementById("bmRemoveCoverLabel").style.display = "none";
+  document.getElementById("bmRemoveCover").checked = false;
+});
+
+function bmReset(){
+  bmEditId = null;
+  document.getElementById("bmTitle").value = "";
+  document.getElementById("bmSummary").value = "";
+  document.getElementById("bmCover").value = "";
+  document.getElementById("bmDate").value = "";
+  document.getElementById("bmStatus").value = "published";
+  document.getElementById("bmRemoveCover").checked = false;
+  document.getElementById("bmRemoveCoverLabel").style.display = "none";
+  document.getElementById("bmCoverPreviewWrap").style.display = "none";
+  bmEditor.innerHTML = "";
+  bmSavedRange = null;
+  document.getElementById("bmFormTitle").textContent = "Write a new blog post";
+  document.getElementById("bmSaveBtn").textContent = "Publish post";
+  document.getElementById("bmCancelBtn").style.display = "none";
+}
+
+async function loadBlogManual(){
+  const el = document.getElementById("bmList");
+  el.innerHTML = '<div class="empty">Loading…</div>';
+  try{
+    const data = await apiGetAdmin("/api/blog/admin/manual");
+    bmPosts = data.posts || [];
+    if(!bmPosts.length){ el.innerHTML = '<div class="empty">No manual posts yet. Write your first one above.</div>'; return; }
+    el.innerHTML = `<table><thead><tr><th>Cover</th><th>Title</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>${
+      bmPosts.map(p=>`<tr>
+        <td>${p.imageUrl ? `<img src="${esc(p.imageUrl)}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--line);">` : '<span class="muted">—</span>'}</td>
+        <td>${esc(p.title)}<div class="muted">/blog/${esc(p.slug)}</div></td>
+        <td>${esc(p.date)}</td>
+        <td>${p.status === "published" ? '<span class="pill green">Published</span>' : '<span class="pill amber">Draft</span>'}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn small" data-bm-edit="${esc(p.id)}">Edit</button>
+          ${p.status === "published" ? `<a class="btn small ghost" href="/blog/${esc(p.slug)}" target="_blank" rel="noopener">View</a>` : ""}
+          <button class="btn small coral" data-bm-del="${esc(p.id)}">Delete</button>
+        </td>
+      </tr>`).join("")
+    }</tbody></table>`;
+  }catch(err){ el.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+
+document.getElementById("bmList").addEventListener("click", async (e)=>{
+  const ed = e.target.closest("[data-bm-edit]");
+  const del = e.target.closest("[data-bm-del]");
+  if(ed){
+    const p = bmPosts.find(x => x.id === ed.dataset.bmEdit);
+    if(!p) return;
+    bmEditId = p.id;
+    document.getElementById("bmTitle").value = p.title;
+    document.getElementById("bmSummary").value = p.summary || "";
+    document.getElementById("bmDate").value = p.date || "";
+    document.getElementById("bmStatus").value = p.status;
+    document.getElementById("bmCover").value = "";
+    document.getElementById("bmRemoveCover").checked = false;
+    const wrap = document.getElementById("bmCoverPreviewWrap");
+    if(p.imageUrl){
+      document.getElementById("bmCoverPreview").src = p.imageUrl;
+      wrap.style.display = "block";
+      document.getElementById("bmRemoveCoverLabel").style.display = "block";
+    }else{
+      wrap.style.display = "none";
+      document.getElementById("bmRemoveCoverLabel").style.display = "none";
+    }
+    bmEditor.innerHTML = p.content || "";
+    bmSavedRange = null;
+    document.getElementById("bmFormTitle").textContent = "Edit blog post";
+    document.getElementById("bmSaveBtn").textContent = "Save changes";
+    document.getElementById("bmCancelBtn").style.display = "inline-flex";
+    document.getElementById("bmMsg").textContent = "";
+    document.getElementById("bmFormCard").scrollIntoView({ behavior:"smooth", block:"start" });
+  }else if(del){
+    if(!confirm("Delete this blog post and its images permanently?")) return;
+    try{
+      await apiSendAdmin(`/api/blog/${encodeURIComponent(del.dataset.bmDel)}`, "DELETE");
+      showToast("Blog post deleted");
+      if(bmEditId === del.dataset.bmDel) bmReset();
+      loadBlogManual();
+    }catch(err){ showToast(err.message); }
+  }
+});
+
+// Tidies what the browser's contenteditable produced before it is saved: wraps loose text in <p>,
+// unwraps <p> that wrongly contain a list/heading, and drops empty paragraphs / list items.
+function bmCleanHtml(){
+  const root = bmEditor.cloneNode(true);
+  const BLOCK = /^(P|H1|H2|H3|H4|UL|OL|BLOCKQUOTE|HR|DIV|FIGURE)$/;
+  root.querySelectorAll("p").forEach(p=>{
+    if(p.querySelector("ul,ol,h1,h2,h3,h4,blockquote,p,hr,div")){
+      while(p.firstChild) p.parentNode.insertBefore(p.firstChild, p);
+      p.remove();
+    }
+  });
+  let run = [];
+  const flush = ()=>{
+    if(!run.length) return;
+    const hasContent = run.some(n => n.nodeType === 1 || n.textContent.trim());
+    if(hasContent){
+      const p = document.createElement("p");
+      run[0].parentNode.insertBefore(p, run[0]);
+      run.forEach(n => p.appendChild(n));
+    }else{
+      run.forEach(n => n.remove());
+    }
+    run = [];
+  };
+  Array.from(root.childNodes).forEach(n=>{
+    if(n.nodeType === 1 && BLOCK.test(n.tagName)) flush(); else run.push(n);
+  });
+  flush();
+  root.querySelectorAll("li").forEach(li=>{ if(!li.textContent.trim() && !li.querySelector("img")) li.remove(); });
+  root.querySelectorAll("ul,ol").forEach(l=>{ if(!l.children.length) l.remove(); });
+  root.querySelectorAll("p").forEach(p=>{ if(!p.textContent.trim() && !p.querySelector("img")) p.remove(); });
+  return root.innerHTML;
+}
+
+async function saveBlogManual(){
+  const msg = document.getElementById("bmMsg");
+  const btn = document.getElementById("bmSaveBtn");
+  const title = document.getElementById("bmTitle").value.trim();
+  const cover = document.getElementById("bmCover").files[0];
+  const html = bmCleanHtml();
+  const textLen = bmEditor.innerText.trim().length;
+  msg.style.color = "var(--coral-deep)"; msg.textContent = "";
+  if(!title){ msg.textContent = "Please enter a title."; return; }
+  if(textLen < 20 && !bmEditor.querySelector("img")){ msg.textContent = "Please write the article (at least a couple of sentences)."; return; }
+  if(cover && cover.size > 3*1024*1024){ msg.textContent = "Cover image is too large (max 3 MB)."; return; }
+
+  const fd = new FormData();
+  fd.append("title", title);
+  fd.append("summary", document.getElementById("bmSummary").value.trim());
+  fd.append("date", document.getElementById("bmDate").value);
+  fd.append("status", document.getElementById("bmStatus").value);
+  fd.append("content", html);
+  if(cover) fd.append("image", cover);
+  if(bmEditId && document.getElementById("bmRemoveCover").checked) fd.append("removeImage", "true");
+
+  const editing = !!bmEditId;
+  const idleLabel = btn.textContent;
+  btn.disabled = true; btn.textContent = "Saving…";
+  try{
+    // multipart: do NOT set Content-Type (the browser adds the boundary); admin key goes in the header
+    const res = await fetch(`${API_BASE_URL}/api/blog/admin/manual${editing ? "/" + encodeURIComponent(bmEditId) : ""}`, {
+      method: editing ? "PUT" : "POST",
+      headers: { "x-admin-key": session.adminKey || "" },
+      body: fd,
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || "Could not save the post.");
+    showToast(editing ? "Blog post updated" : (data.post && data.post.status === "draft" ? "Draft saved" : "Blog post published"));
+    bmReset();
+    msg.style.color = "var(--teal-deep)";
+    msg.textContent = editing ? "Post updated." : "Post saved.";
+    loadBlogManual();
+  }catch(err){
+    msg.style.color = "var(--coral-deep)"; msg.textContent = err.message;
+    btn.textContent = idleLabel;
+  }finally{ btn.disabled = false; }
+}
+document.querySelector('.nav-item[data-section="blogManual"]').addEventListener("click", loadBlogManual);
 
 /* ---------- PACKAGES (india / international) ---------- */
 const PKG_FORM_FIELDS = [
